@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import Dict, Tuple
+from typing import Dict
 
 import numpy as np
 import pandas as pd
@@ -61,13 +61,11 @@ class ModelArtifacts:
 
 
 def _build_pipeline() -> Pipeline:
-    categorical = CATEGORICAL_COLUMNS
-    numeric = [col for col in FEATURE_COLUMNS if col not in categorical]
+    numeric = [col for col in FEATURE_COLUMNS if col not in CATEGORICAL_COLUMNS]
 
-    # Encode categorical fields and pass numeric features unchanged.
     preprocessor = ColumnTransformer(
         transformers=[
-            ("categorical", OneHotEncoder(handle_unknown="ignore"), categorical),
+            ("categorical", OneHotEncoder(handle_unknown="ignore"), CATEGORICAL_COLUMNS),
             ("numeric", "passthrough", numeric),
         ]
     )
@@ -88,6 +86,9 @@ def _build_pipeline() -> Pipeline:
 
 
 def _prepare_features(df: pd.DataFrame) -> pd.DataFrame:
+    if all(col in df.columns for col in FEATURE_COLUMNS):
+        return df[FEATURE_COLUMNS]
+
     X = df.copy()
     for col in FEATURE_COLUMNS:
         if col in X.columns:
@@ -110,7 +111,6 @@ def train_delay_model(df: pd.DataFrame, target_col: str = "delay_days") -> Model
     pipeline = _build_pipeline()
     pipeline.fit(X_train, y_train)
 
-    # Clip to non-negative delays because negative delay days are not meaningful here.
     predictions = np.clip(pipeline.predict(X_test), 0, None)
     residuals = y_test.to_numpy(dtype=float) - predictions
     metrics = {
@@ -124,5 +124,4 @@ def train_delay_model(df: pd.DataFrame, target_col: str = "delay_days") -> Model
 
 
 def predict_delays(model: Pipeline, df: pd.DataFrame) -> np.ndarray:
-    delays = model.predict(_prepare_features(df))
-    return np.clip(delays, 0, None)
+    return np.clip(model.predict(_prepare_features(df)), 0, None)

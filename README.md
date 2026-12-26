@@ -1,11 +1,6 @@
 # Aerospace Supply Chain Optimization
 
-## Project Objective
-
-This project builds a practical decision workflow for supply planning under uncertainty.
-It combines machine learning and optimization in one pipeline.
-
-The goal is simple: choose suppliers and quantities that satisfy demand, meet deadlines, and stay within budget, while also controlling risk and carbon impact.
+The pipeline predicts delivery delays and selects suppliers and order quantities under demand, deadline and budget constraints. The optimizer also accounts for risk and carbon emissions.
 
 ## Dataset
 
